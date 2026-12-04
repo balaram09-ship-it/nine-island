@@ -1,6 +1,6 @@
 // Caches the app's own files so it opens instantly and without signal.
 // Member data always comes live from the Google Sheet and is never cached here.
-const V = 'ni-v3';
+const V = 'ni-v4';
 const SHELL = ['./', 'index.html', 'fonts.css', 'manifest.webmanifest',
   'fonts/BarlowCondensed-600.woff2', 'fonts/BarlowCondensed-700.woff2',
   'fonts/Ubuntu-400.woff2', 'fonts/Ubuntu-500.woff2', 'fonts/Ubuntu-700.woff2',
@@ -13,8 +13,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  // Network first for the page so updates arrive, cache as fallback offline.
-  e.respondWith(fetch(e.request).then(r => {
+  // Network first, always revalidating with GitHub, so a new version shows on the next open.
+  // The saved copy is only used when there is no signal.
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     const copy = r.clone(); caches.open(V).then(c => c.put(e.request, copy)); return r;
   }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
 });

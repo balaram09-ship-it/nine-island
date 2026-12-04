@@ -535,7 +535,7 @@ document.addEventListener('click',async e=>{
 $('q').addEventListener('input',renderList);
 $('newform').addEventListener('submit',e=>{e.preventDefault();addMember()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pin&&document.body.dataset.s!=='login'&&!ticks.size)call('state',{},true).catch(()=>{})});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 renderPins();
 if(pin){go('checkin');call('state').catch(()=>{})}else go('login');
 }
