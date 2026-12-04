@@ -199,6 +199,8 @@
   .keypad button{height:76px;border-radius:50%;border:0;background:var(--navy-2);font:500 28px Ubuntu,system-ui,sans-serif;color:var(--text);cursor:pointer;display:grid;place-items:center;transition:transform .1s}
   .keypad button:active{transform:scale(.94);background:var(--navy-3)}
   .keypad button svg{width:24px;height:24px}
+  .keypad .okkey{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:24px;letter-spacing:.04em;color:var(--muted)}
+  .keypad .okkey.ready{background:var(--yellow);color:var(--navy)}
   .seg{display:flex;gap:8px;margin:0 0 10px}
   .seg button{flex:1;border:1.5px solid transparent;background:var(--navy-2);border-radius:12px;padding:11px;font-size:15px;cursor:pointer}
   .seg button.sel{border-color:var(--yellow)}
@@ -259,7 +261,7 @@
       <div class="scroll login">
         <svg class="login-mark" viewBox="108 44 130 130"><use href="#ni"/></svg>
         <h1 class="login-title">Nine Island</h1>
-        <p class="login-sub">Enter your 4-digit PIN</p>
+        <p class="login-sub">Enter your PIN, then OK</p>
         <div class="pins" id="pins"></div>
         <div class="err center" id="e-pin"></div>
         <div class="keypad" id="keypad"></div>
@@ -395,8 +397,8 @@ async function call(action,data={},quiet=false){
 function logout(msg){pin='';try{localStorage.removeItem(PINKEY)}catch(e){}entered='';renderPins();$('e-pin').textContent=msg||'';go('login')}
 
 /* ---------- login ---------- */
-function renderPins(){$('pins').innerHTML=Array.from({length:4},(_,i)=>`<i class="${i<entered.length?'f':''}"></i>`).join('')}
-$('keypad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k===''?'<span></span>':`<button type="button" data-key="${k}" aria-label="${k==='del'?'Delete':k}">${k==='del'?'<svg><use href="#ph-back"/></svg>':k}</button>`).join('');
+function renderPins(){const n=Math.max(4,entered.length);$('pins').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<entered.length?'f':''}"></i>`).join('');const ok=document.querySelector('[data-key=ok]');if(ok)ok.classList.toggle('ready',entered.length>=4)}
+$('keypad').innerHTML=['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k=>`<button type="button" data-key="${k}" class="${k==='ok'?'okkey':''}" aria-label="${k==='del'?'Delete':k==='ok'?'OK':k}">${k==='del'?'<svg><use href="#ph-back"/></svg>':k==='ok'?'OK':k}</button>`).join('');
 async function tryLogin(){
   pin=entered;$('e-pin').textContent='';
   try{await call('login');try{localStorage.setItem(PINKEY,pin)}catch(e){}go('checkin');toast('Signed in as '+user)}
@@ -505,7 +507,7 @@ async function addMember(){
 }
 document.addEventListener('click',async e=>{
   const key=e.target.closest('[data-key]');
-  if(key){const k=key.dataset.key;if(k==='del')entered=entered.slice(0,-1);else if(entered.length<4)entered+=k;renderPins();if(entered.length===4)tryLogin();return}
+  if(key){const k=key.dataset.key;if(k==='ok'){if(entered.length>=4)tryLogin();return}if(k==='del')entered=entered.slice(0,-1);else if(entered.length<6)entered+=k;renderPins();return}
   const open=e.target.closest('[data-open]');
   if(open){e.stopPropagation();cur=open.dataset.open;payOpen=false;$('menu').classList.remove('open');renderMember();go('member');return}
   const row=e.target.closest('.member');
