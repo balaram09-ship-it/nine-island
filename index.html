@@ -264,7 +264,7 @@
         <p class="login-sub">Enter your PIN, then OK</p>
         <div class="pins" id="pins"></div>
         <div class="err center" id="e-pin"></div>
-        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 5 · 4 to 6 digits</div>
+        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 6 · 4 to 6 digits</div>
         <div class="keypad" id="keypad"></div>
       </div>
     </div>
@@ -334,7 +334,7 @@
       </div>
       <form class="scroll" id="newform" novalidate>
         <div class="field"><label for="f-name">Name</label><input id="f-name" autocomplete="off"><div class="err" id="e-name"></div></div>
-        <div class="field"><label for="f-phone">WhatsApp number</label><input id="f-phone" type="tel" inputmode="numeric" placeholder="10-digit mobile number"><div class="err" id="e-phone"></div></div>
+        <div class="field"><label for="f-phone">WhatsApp number</label><input id="f-phone" type="tel" inputmode="numeric" placeholder="10-digit mobile, or +country code"><div class="err" id="e-phone"></div></div>
         <div class="field"><label for="f-em">Emergency contact</label><input id="f-em" placeholder="Name and number"></div>
         <div class="label">Pack</div>
         <div class="packs">
@@ -436,7 +436,8 @@ function msgFor(m){
   if(m.left===0)return `Hi ${first}, that was the last class on your Nine Island card. Pick up a new one at the gym whenever you're ready.`;
   return `Hi ${first}, you have ${m.left} class${m.left===1?'':'es'} left on your Nine Island card.`;
 }
-const waLink=m=>`https://wa.me/${m.phone?'91'+m.phone:''}?text=${encodeURIComponent(msgFor(m))}`;
+const intl=p=>!p?'':p.length===10?'91'+p:p;
+const waLink=m=>`https://wa.me/${intl(m.phone)}?text=${encodeURIComponent(msgFor(m))}`;
 function renderSaved(){
   if(!last){$('donetitle').textContent='';$('donesub').textContent='';$('lowlist').innerHTML='';return}
   $('donetitle').textContent=`${last.ids.length} checked in`;
@@ -467,7 +468,7 @@ function renderMember(){
     ${payOpen?`<div class="paybox"><p>${m.unpaid?`Mark this card as paid (${rupees(D.settings.cardPrice)})?`:`New ${N}-class card for ${rupees(D.settings.cardPrice)}.${m.left<0?` The ${-m.left} owed class${m.left<-1?'es':''} come${m.left<-1?'':'s'} off it.`:''}`} How did they pay?</p><div class="two"><button class="cta" data-pay="Cash">Cash</button><button class="cta" data-pay="UPI">UPI</button></div></div>`:''}
     <div class="label">History</div>
     <div class="hist">${mine.slice().reverse().slice(0,12).map(e=>`<div>${esc(e.t)}<span>${nice(e.d)}</span></div>`).join('')||'<div>No history yet<span></span></div>'}</div>
-    ${m.phone?`<p class="phone-line">WhatsApp +91 ${esc(m.phone)}</p>`:''}`;
+    ${m.phone?`<p class="phone-line">WhatsApp +${esc(intl(m.phone))}</p>`:''}`;
   $('memberfoot').innerHTML=`<button class="cta ghost" data-act="pay">${payOpen?'Cancel':(m.unpaid?'Mark paid':'Add payment')}</button><a class="cta" style="background:var(--wa);color:#06381b" href="${waLink(m)}" target="_blank" rel="noopener">WhatsApp</a>`;
 }
 function renderNew(){
@@ -498,8 +499,9 @@ async function save(){
 async function addMember(){
   const n=$('f-name').value.trim(),p=$('f-phone').value.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
   $('e-name').textContent=n?'':'Add a name';
-  $('e-phone').textContent=(p.length===10||!p)?'':'Use a 10-digit mobile number';
-  if(!n||!(p.length===10||!p))return;
+  const okp=!p||(p.length>=10&&p.length<=15);
+  $('e-phone').textContent=okp?'':'Use a 10-digit mobile number, or the full number with country code';
+  if(!n||!okp)return;
   try{
     await call('add',{n,phone:p,em:$('f-em').value.trim(),pack:newPack,paid:newPaid,method:newMethod,consent:newConsent});
     ['f-name','f-phone','f-em'].forEach(i=>$(i).value='');newPack='card';newPaid=true;newConsent=true;
