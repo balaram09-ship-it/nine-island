@@ -1,6 +1,6 @@
 // Caches the app's own files so it opens instantly and without signal.
 // Member data always comes live from the Google Sheet and is never cached here.
-const V = 'ni-v6';
+const V = 'ni-v7';
 const SHELL = ['./', 'index.html', 'fonts.css', 'manifest.webmanifest',
   'fonts/BarlowCondensed-600.woff2', 'fonts/BarlowCondensed-700.woff2',
   'fonts/Ubuntu-400.woff2', 'fonts/Ubuntu-500.woff2', 'fonts/Ubuntu-700.woff2',

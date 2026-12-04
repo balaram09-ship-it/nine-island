@@ -98,6 +98,8 @@
   .wa{display:flex;align-items:center;gap:6px;background:var(--wa);color:#06381b;border-radius:999px;cursor:pointer;transition:transform .12s;padding:8px 12px;font-size:13px;font-weight:700;flex:none}
   .wa svg{width:15px;height:15px}
   .bubble{margin-top:10px;background:#1f3b2b;color:#dff5e6;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:13px;line-height:1.45}
+  .sechead{display:flex;justify-content:space-between;align-items:baseline;font-family:'Barlow Condensed','Arial Narrow','Helvetica Neue',sans-serif;font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.04em;padding:14px 4px 6px;color:var(--ink)}
+  .sechead span{font-family:Ubuntu,sans-serif;font-weight:500;font-size:13px;color:var(--muted);letter-spacing:0}
   .empty{color:var(--muted);text-align:center;font-size:14px;padding:20px}
 
   /* punch card */
@@ -264,7 +266,7 @@
         <p class="login-sub">Enter your PIN, then OK</p>
         <div class="pins" id="pins"></div>
         <div class="err center" id="e-pin"></div>
-        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 6 · 4 to 6 digits</div>
+        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 7 · 4 to 6 digits</div>
         <div class="keypad" id="keypad"></div>
       </div>
     </div>
@@ -336,6 +338,8 @@
         <div class="field"><label for="f-name">Name</label><input id="f-name" autocomplete="off"><div class="err" id="e-name"></div></div>
         <div class="field"><label for="f-phone">WhatsApp number</label><input id="f-phone" type="tel" inputmode="numeric" placeholder="10-digit mobile, or +country code"><div class="err" id="e-phone"></div></div>
         <div class="field"><label for="f-em">Emergency contact</label><input id="f-em" placeholder="Name and number"></div>
+        <div class="label">Trains</div>
+        <div class="seg" id="grouprow"><button type="button" data-group="jiu jitsu" class="sel">Jiu jitsu</button><button type="button" data-group="striking">Striking</button><button type="button" data-group="both">Both</button></div>
         <div class="label">Pack</div>
         <div class="packs">
           <button type="button" class="pack sel" data-pack="card"><div class="radio"></div><div><div class="t" id="cardname"></div><div class="d" id="carddays"></div></div><div class="pr" id="cardprice"></div></button>
@@ -372,7 +376,7 @@ const rupees=n=>n==null||n===''||isNaN(n)?'Not set':'₹'+Number(n).toLocaleStri
 const $=id=>document.getElementById(id);
 
 let pin='',user='',D={settings:{classes:[],cardClasses:10,cardPrice:0,cardDays:90,dropinPrice:null,lowAt:2},members:[],log:[]};
-let clsIdx=0,cur=null,last=null,payOpen=false,newPack='card',newPaid=true,newMethod='UPI',newConsent=true,entered='';
+let clsIdx=0,cur=null,last=null,payOpen=false,newPack='card',newPaid=true,newMethod='UPI',newConsent=true,newGroup='jiu jitsu',entered='';
 const ticks=new Set();
 try{pin=localStorage.getItem(PINKEY)||''}catch(e){}
 try{clsIdx=Number(localStorage.getItem('ni-cls')||0)}catch(e){}
@@ -415,14 +419,15 @@ function status(m){
 }
 function expired(m){return addDays(m.bought,D.settings.cardDays)<today()}
 function classes(){return D.settings.classes.length?D.settings.classes:['Class']}
+const SECTIONS=[['jiu jitsu','Jiu jitsu'],['striking','Striking']];
 function renderList(){
   const q=$('q').value.trim().toLowerCase();
   const ms=D.members.filter(m=>m.n.toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
   $('list').innerHTML=!D.members.length?'<div class="empty">No members yet. Add the first one with the button below or from the menu.</div>':
-    ms.length?ms.map(m=>`<div class="member ${ticks.has(m.id)?'on':''}" data-id="${esc(m.id)}">
+    ms.length?SECTIONS.map(([g,label])=>{const sm=ms.filter(m=>m.g===g||m.g==='both');return sm.length?`<div class="sechead">${label}<span>${sm.length}</span></div>`+sm.map(m=>`<div class="member ${ticks.has(m.id)?'on':''}" data-id="${esc(m.id)}">
       <div class="av" data-open="${esc(m.id)}">${esc(ini(m.n))}</div>
       <div class="mid"><div class="nm">${esc(m.n)}</div><div class="meta"><div class="dots">${dots(Math.max(0,m.left),D.settings.cardClasses)}</div>${status(m)}${m.unpaid?'<span class="unpaid">Unpaid</span>':''}${expired(m)&&m.left>0?'<span class="unpaid">Expired</span>':''}</div></div>
-      <div class="tick"><svg><use href="#ph-check"/></svg></div></div>`).join('')
+      <div class="tick"><svg><use href="#ph-check"/></svg></div></div>`).join(''):''}).join('')
     :'<div class="empty">No one matches that search.</div>';
   $('savebtn').textContent=ticks.size?`Save · ${ticks.size} checked in`:'Tick who came';
   $('savebtn').disabled=!ticks.size;$('savebtn').style.opacity=ticks.size?1:.5;
@@ -480,6 +485,7 @@ function renderNew(){
   $('paidsw').classList.toggle('off',!newPaid);
   $('methodrow').style.display=newPaid?'flex':'none';
   document.querySelectorAll('[data-method]').forEach(b=>b.classList.toggle('sel',b.dataset.method===newMethod));
+  document.querySelectorAll('[data-group]').forEach(b=>b.classList.toggle('sel',b.dataset.group===newGroup));
   $('consent').querySelector('.box').classList.toggle('off',!newConsent);
 }
 function renderMenu(){
@@ -503,7 +509,7 @@ async function addMember(){
   $('e-phone').textContent=okp?'':'Use a 10-digit mobile number, or the full number with country code';
   if(!n||!okp)return;
   try{
-    await call('add',{n,phone:p,em:$('f-em').value.trim(),pack:newPack,paid:newPaid,method:newMethod,consent:newConsent});
+    await call('add',{n,phone:p,em:$('f-em').value.trim(),pack:newPack,paid:newPaid,method:newMethod,consent:newConsent,group:newGroup});
     ['f-name','f-phone','f-em'].forEach(i=>$(i).value='');newPack='card';newPaid=true;newConsent=true;
     render();go('checkin');toast(`${n} added`);
   }catch(e){}
@@ -517,6 +523,7 @@ document.addEventListener('click',async e=>{
   if(row){const id=row.dataset.id;ticks.has(id)?ticks.delete(id):ticks.add(id);renderList();return}
   const pk=e.target.closest('[data-pack]');if(pk){newPack=pk.dataset.pack;renderNew();return}
   const md=e.target.closest('[data-method]');if(md){newMethod=md.dataset.method;renderNew();return}
+  const gp=e.target.closest('[data-group]');if(gp){newGroup=gp.dataset.group;renderNew();return}
   if(e.target.closest('#paidrow')){newPaid=!newPaid;renderNew();return}
   if(e.target.closest('#consent')){newConsent=!newConsent;renderNew();return}
   const pay=e.target.closest('[data-pay]');
