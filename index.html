@@ -259,7 +259,7 @@
       <div class="scroll login">
         <svg class="login-mark" viewBox="108 44 130 130"><use href="#ni"/></svg>
         <h1 class="login-title">Nine Island</h1>
-        <p class="login-sub">Enter your 6-digit PIN</p>
+        <p class="login-sub">Enter your 4-digit PIN</p>
         <div class="pins" id="pins"></div>
         <div class="err center" id="e-pin"></div>
         <div class="keypad" id="keypad"></div>
@@ -395,7 +395,7 @@ async function call(action,data={},quiet=false){
 function logout(msg){pin='';try{localStorage.removeItem(PINKEY)}catch(e){}entered='';renderPins();$('e-pin').textContent=msg||'';go('login')}
 
 /* ---------- login ---------- */
-function renderPins(){$('pins').innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<entered.length?'f':''}"></i>`).join('')}
+function renderPins(){$('pins').innerHTML=Array.from({length:4},(_,i)=>`<i class="${i<entered.length?'f':''}"></i>`).join('')}
 $('keypad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k===''?'<span></span>':`<button type="button" data-key="${k}" aria-label="${k==='del'?'Delete':k}">${k==='del'?'<svg><use href="#ph-back"/></svg>':k}</button>`).join('');
 async function tryLogin(){
   pin=entered;$('e-pin').textContent='';
@@ -505,7 +505,7 @@ async function addMember(){
 }
 document.addEventListener('click',async e=>{
   const key=e.target.closest('[data-key]');
-  if(key){const k=key.dataset.key;if(k==='del')entered=entered.slice(0,-1);else if(entered.length<6)entered+=k;renderPins();if(entered.length===6)tryLogin();return}
+  if(key){const k=key.dataset.key;if(k==='del')entered=entered.slice(0,-1);else if(entered.length<4)entered+=k;renderPins();if(entered.length===4)tryLogin();return}
   const open=e.target.closest('[data-open]');
   if(open){e.stopPropagation();cur=open.dataset.open;payOpen=false;$('menu').classList.remove('open');renderMember();go('member');return}
   const row=e.target.closest('.member');
