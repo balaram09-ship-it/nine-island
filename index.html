@@ -267,7 +267,7 @@
         <p class="login-sub">Enter your PIN, then OK</p>
         <div class="pins" id="pins"></div>
         <div class="err center" id="e-pin"></div>
-        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 8 · 4 to 6 digits</div>
+        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 9 · 4 to 6 digits</div>
         <div class="keypad" id="keypad"></div>
       </div>
     </div>
@@ -418,7 +418,7 @@ function status(m){
   if(m.left===0)return '<span class="left owe">Card used up</span>';
   return `<span class="left ${m.left<=D.settings.lowAt?'low':''}">${m.left} left</span>`;
 }
-function expired(m){return addDays(m.bought,D.settings.cardDays)<today()}
+function expired(m){return !!m.bought&&/^\d{4}-/.test(m.bought)&&addDays(m.bought,D.settings.cardDays)<today()}
 function classes(){return ACCESS==='striking'?['Striking']:D.settings.classes.length?D.settings.classes:['Class']}
 const SECTIONS=[['jiu jitsu','Jiu jitsu'],['striking','Striking']];
 function renderList(){
