@@ -100,6 +100,7 @@
   .bubble{margin-top:10px;background:#1f3b2b;color:#dff5e6;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:13px;line-height:1.45}
   .sechead{display:flex;justify-content:space-between;align-items:baseline;font-family:'Barlow Condensed','Arial Narrow','Helvetica Neue',sans-serif;font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.04em;padding:14px 4px 6px;color:var(--ink)}
   .sechead span{font-family:Ubuntu,sans-serif;font-weight:500;font-size:13px;color:var(--muted);letter-spacing:0}
+  body[data-access=striking] [data-act=cls],body[data-access=striking] [data-act=dropin],body[data-access=striking] [data-s=saved] .label,body[data-access=striking] #lowlist{display:none}
   .empty{color:var(--muted);text-align:center;font-size:14px;padding:20px}
 
   /* punch card */
@@ -266,7 +267,7 @@
         <p class="login-sub">Enter your PIN, then OK</p>
         <div class="pins" id="pins"></div>
         <div class="err center" id="e-pin"></div>
-        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 7 · 4 to 6 digits</div>
+        <div class="center" style="font-size:12px;color:#8f8da6;margin-top:8px">Version 8 · 4 to 6 digits</div>
         <div class="keypad" id="keypad"></div>
       </div>
     </div>
@@ -375,7 +376,7 @@ const ini=s=>String(s).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUp
 const rupees=n=>n==null||n===''||isNaN(n)?'Not set':'₹'+Number(n).toLocaleString('en-IN');
 const $=id=>document.getElementById(id);
 
-let pin='',user='',D={settings:{classes:[],cardClasses:10,cardPrice:0,cardDays:90,dropinPrice:null,lowAt:2},members:[],log:[]};
+let ACCESS='full',pin='',user='',D={settings:{classes:[],cardClasses:10,cardPrice:0,cardDays:90,dropinPrice:null,lowAt:2},members:[],log:[]};
 let clsIdx=0,cur=null,last=null,payOpen=false,newPack='card',newPaid=true,newMethod='UPI',newConsent=true,newGroup='jiu jitsu',entered='';
 const ticks=new Set();
 try{pin=localStorage.getItem(PINKEY)||''}catch(e){}
@@ -392,14 +393,14 @@ async function call(action,data={},quiet=false){
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,pin,...data})});
     const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(x){throw new Error('Could not reach the Nine Island Sheet. It may still need its one-time setup.')}
     if(!j.ok)throw new Error(j.error||'Something went wrong');
-    user=j.user;D=j.state;render();return j;
+    user=j.user;ACCESS=j.access||'full';document.body.dataset.access=ACCESS;D=j.state;render();return j;
   }catch(e){
     const msg=e instanceof TypeError?'No connection. Nothing was saved, try again.':e.message;
     if(msg==='Wrong PIN'){logout(msg);}else toast(msg);
     throw e;
   }finally{if(!quiet)busy(false)}
 }
-function logout(msg){pin='';try{localStorage.removeItem(PINKEY)}catch(e){}entered='';renderPins();$('e-pin').textContent=msg||'';go('login')}
+function logout(msg){pin='';ACCESS='full';document.body.dataset.access='';try{localStorage.removeItem(PINKEY)}catch(e){}entered='';renderPins();$('e-pin').textContent=msg||'';go('login')}
 
 /* ---------- login ---------- */
 function renderPins(){const n=Math.max(4,entered.length);$('pins').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<entered.length?'f':''}"></i>`).join('');const ok=document.querySelector('[data-key=ok]');if(ok)ok.classList.toggle('ready',entered.length>=4)}
@@ -418,13 +419,13 @@ function status(m){
   return `<span class="left ${m.left<=D.settings.lowAt?'low':''}">${m.left} left</span>`;
 }
 function expired(m){return addDays(m.bought,D.settings.cardDays)<today()}
-function classes(){return D.settings.classes.length?D.settings.classes:['Class']}
+function classes(){return ACCESS==='striking'?['Striking']:D.settings.classes.length?D.settings.classes:['Class']}
 const SECTIONS=[['jiu jitsu','Jiu jitsu'],['striking','Striking']];
 function renderList(){
   const q=$('q').value.trim().toLowerCase();
   const ms=D.members.filter(m=>m.n.toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
   $('list').innerHTML=!D.members.length?'<div class="empty">No members yet. Add the first one with the button below or from the menu.</div>':
-    ms.length?SECTIONS.map(([g,label])=>{const sm=ms.filter(m=>m.g===g||m.g==='both');return sm.length?`<div class="sechead">${label}<span>${sm.length}</span></div>`+sm.map(m=>`<div class="member ${ticks.has(m.id)?'on':''}" data-id="${esc(m.id)}">
+    ms.length?SECTIONS.filter(([g])=>ACCESS!=='striking'||g==='striking').map(([g,label])=>{const sm=ms.filter(m=>m.g===g||m.g==='both');return sm.length?`<div class="sechead">${label}<span>${sm.length}</span></div>`+sm.map(m=>`<div class="member ${ticks.has(m.id)?'on':''}" data-id="${esc(m.id)}">
       <div class="av" data-open="${esc(m.id)}">${esc(ini(m.n))}</div>
       <div class="mid"><div class="nm">${esc(m.n)}</div><div class="meta"><div class="dots">${dots(Math.max(0,m.left),D.settings.cardClasses)}</div>${status(m)}${m.unpaid?'<span class="unpaid">Unpaid</span>':''}${expired(m)&&m.left>0?'<span class="unpaid">Expired</span>':''}</div></div>
       <div class="tick"><svg><use href="#ph-check"/></svg></div></div>`).join(''):''}).join('')
@@ -490,8 +491,8 @@ function renderNew(){
 }
 function renderMenu(){
   $('menuin').innerHTML=`<div class="muted" style="padding:8px 10px">Signed in as ${esc(user)}</div>`+
-    `<button data-act="new"><svg width="18" height="18"><use href="#ph-plus"/></svg>New member</button><button data-act="refresh">Refresh from the Sheet</button><div class="sep"></div>`+
-    D.members.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(m=>`<button data-open="${esc(m.id)}"><div class="av">${esc(ini(m.n))}</div><div><div>${esc(m.n)}</div><div class="muted">${m.left<0?'Owes '+(-m.left):m.left+' left'}${m.unpaid?' · Unpaid':''}</div></div></button>`).join('')+
+    (ACCESS==='striking'?`<button data-act="refresh">Refresh from the Sheet</button>`:`<button data-act="new"><svg width="18" height="18"><use href="#ph-plus"/></svg>New member</button><button data-act="refresh">Refresh from the Sheet</button><div class="sep"></div>`+
+    D.members.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(m=>`<button data-open="${esc(m.id)}"><div class="av">${esc(ini(m.n))}</div><div><div>${esc(m.n)}</div><div class="muted">${m.left<0?'Owes '+(-m.left):m.left+' left'}${m.unpaid?' · Unpaid':''}</div></div></button>`).join(''))+
     `<div class="sep"></div><button data-act="logout" class="muted">Sign out</button>`;
 }
 function render(){renderList();renderSaved();renderMember();renderNew()}
@@ -517,7 +518,7 @@ async function addMember(){
 document.addEventListener('click',async e=>{
   const key=e.target.closest('[data-key]');
   if(key){const k=key.dataset.key;if(k==='ok'){if(entered.length>=4)tryLogin();return}if(k==='del')entered=entered.slice(0,-1);else if(entered.length<6)entered+=k;renderPins();return}
-  const open=e.target.closest('[data-open]');
+  const open=ACCESS==='striking'?null:e.target.closest('[data-open]');
   if(open){e.stopPropagation();cur=open.dataset.open;payOpen=false;$('menu').classList.remove('open');renderMember();go('member');return}
   const row=e.target.closest('.member');
   if(row){const id=row.dataset.id;ticks.has(id)?ticks.delete(id):ticks.add(id);renderList();return}
