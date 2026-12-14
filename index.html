@@ -122,6 +122,7 @@
   .hist div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
   .hist div:last-child{border:0}
   .hist span{color:var(--muted)}
+  .undo{margin-left:10px;border:1px solid var(--line);background:none;color:var(--text);border-radius:10px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
   .two{display:flex;gap:10px}
   .two .cta{font-size:18px;padding:14px 8px;transition:transform .12s}
 
@@ -312,7 +313,7 @@
         <div class="label">Running low</div>
         <div id="lowlist"></div>
       </div>
-      <div class="foot"><button class="cta ghost" data-act="home">Done</button></div>
+      <div class="foot two"><button class="cta ghost" data-act="undolast">Undo</button><button class="cta" data-act="home">Done</button></div>
     </div>
   </div>
 
@@ -473,7 +474,7 @@ function renderMember(){
     </div>
     ${payOpen?`<div class="paybox"><p>${m.unpaid?`Mark this card as paid (${rupees(D.settings.cardPrice)})?`:`New ${N}-class card for ${rupees(D.settings.cardPrice)}.${m.left<0?` The ${-m.left} owed class${m.left<-1?'es':''} come${m.left<-1?'':'s'} off it.`:''}`} How did they pay?</p><div class="two"><button class="cta" data-pay="Cash">Cash</button><button class="cta" data-pay="UPI">UPI</button></div></div>`:''}
     <div class="label">History</div>
-    <div class="hist">${mine.slice().reverse().slice(0,12).map(e=>`<div>${esc(e.t)}<span>${nice(e.d)}</span></div>`).join('')||'<div>No history yet<span></span></div>'}</div>
+    <div class="hist">${mine.slice().reverse().slice(0,12).map(e=>`<div>${esc(e.t)}<span>${nice(e.d)}${e.type==='class'&&e.d>=String(m.bought).slice(0,10)?` <button class="undo" data-undo="${esc(e.d)}" data-ucls="${esc(e.t)}">Undo</button>`:''}</span></div>`).join('')||'<div>No history yet<span></span></div>'}</div>
     ${m.phone?`<p class="phone-line">WhatsApp +${esc(intl(m.phone))}</p>`:''}`;
   $('memberfoot').innerHTML=`<button class="cta ghost" data-act="pay">${payOpen?'Cancel':(m.unpaid?'Mark paid':'Add payment')}</button><a class="cta" style="background:var(--wa);color:#06381b" href="${waLink(m)}" target="_blank" rel="noopener">WhatsApp</a>`;
 }
@@ -527,6 +528,9 @@ document.addEventListener('click',async e=>{
   const gp=e.target.closest('[data-group]');if(gp){newGroup=gp.dataset.group;renderNew();return}
   if(e.target.closest('#paidrow')){newPaid=!newPaid;renderNew();return}
   if(e.target.closest('#consent')){newConsent=!newConsent;renderNew();return}
+  const un=e.target.closest('[data-undo]');
+  if(un){const m=byId(cur);if(!m||!confirm(`Undo ${m.n}'s ${un.dataset.ucls} class on ${nice(un.dataset.undo)}? The class goes back on the card.`))return;
+    try{await call('undo',{items:[{id:m.id,d:un.dataset.undo,cls:un.dataset.ucls}]});render();toast('Class given back')}catch(e){}return}
   const pay=e.target.closest('[data-pay]');
   if(pay){const m=byId(cur);try{await call('pay',{id:cur,method:pay.dataset.pay,settle:!!m.unpaid});payOpen=false;render();toast(m.unpaid?'Marked as paid':'New card started')}catch(e){}return}
   if(e.target.id==='menu'){$('menu').classList.remove('open');return}
@@ -536,6 +540,8 @@ document.addEventListener('click',async e=>{
   else if(act==='home'){payOpen=false;go('checkin')}
   else if(act==='cls'){clsIdx=(clsIdx+1)%classes().length;try{localStorage.setItem('ni-cls',clsIdx)}catch(e){}renderList()}
   else if(act==='save')save();
+  else if(act==='undolast'){if(!last||!confirm(`Undo this check-in? ${last.ids.length} class${last.ids.length>1?'es go':' goes'} back on the card${last.ids.length>1?'s':''}.`))return;
+    try{await call('undo',{items:last.ids.map(id=>({id,cls:ACCESS==='striking'?'Striking':last.cls}))});last=null;render();go('checkin');toast('Check-in undone')}catch(e){}}
   else if(act==='dropin'){newPack='drop';renderNew();go('new')}
   else if(act==='new'){$('menu').classList.remove('open');newPack='card';renderNew();go('new')}
   else if(act==='add')addMember();
