@@ -473,6 +473,8 @@ function renderMember(){
       <div class="card-foot"><span>${m.left>=0?`<b>${m.left} left</b> of ${N}`:`<b>Owes ${-m.left}</b>`}${m.unpaid?' <span class="unpaid">Unpaid</span>':''}</span><span>Expires <b>${nice(exp)}</b>${exp<today()?' <span class="unpaid">Expired</span>':''}</span></div>
     </div>
     ${payOpen?`<div class="paybox"><p>${m.unpaid?`Mark this card as paid (${rupees(D.settings.cardPrice)})?`:`New ${N}-class card for ${rupees(D.settings.cardPrice)}.${m.left<0?` The ${-m.left} owed class${m.left<-1?'es':''} come${m.left<-1?'':'s'} off it.`:''}`} How did they pay?</p><div class="two"><button class="cta" data-pay="Cash">Cash</button><button class="cta" data-pay="UPI">UPI</button></div></div>`:''}
+    <div class="label">Section</div>
+    <div class="seg">${[['jiu jitsu','Jiu jitsu'],['striking','Striking'],['both','Both']].map(([v,l])=>`<button type="button" data-mgroup="${v}" class="${m.g===v?'sel':''}">${l}</button>`).join('')}</div>
     <div class="label">History</div>
     <div class="hist">${mine.slice().reverse().slice(0,12).map(e=>`<div>${esc(e.t)}<span>${nice(e.d)}${e.type==='class'&&e.d>=String(m.bought).slice(0,10)?` <button class="undo" data-undo="${esc(e.d)}" data-ucls="${esc(e.t)}">Undo</button>`:''}</span></div>`).join('')||'<div>No history yet<span></span></div>'}</div>
     ${m.phone?`<p class="phone-line">WhatsApp +${esc(intl(m.phone))}</p>`:''}`;
@@ -528,6 +530,8 @@ document.addEventListener('click',async e=>{
   const gp=e.target.closest('[data-group]');if(gp){newGroup=gp.dataset.group;renderNew();return}
   if(e.target.closest('#paidrow')){newPaid=!newPaid;renderNew();return}
   if(e.target.closest('#consent')){newConsent=!newConsent;renderNew();return}
+  const mg=e.target.closest('[data-mgroup]');
+  if(mg){const m=byId(cur);if(!m||m.g===mg.dataset.mgroup)return;try{await call('group',{id:m.id,group:mg.dataset.mgroup});render();toast(`${m.n} moved to ${mg.textContent}`)}catch(e){}return}
   const un=e.target.closest('[data-undo]');
   if(un){const m=byId(cur);if(!m||!confirm(`Undo ${m.n}'s ${un.dataset.ucls} class on ${nice(un.dataset.undo)}? The class goes back on the card.`))return;
     try{await call('undo',{items:[{id:m.id,d:un.dataset.undo,cls:un.dataset.ucls}]});render();toast('Class given back')}catch(e){}return}
